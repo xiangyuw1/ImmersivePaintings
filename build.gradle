@@ -7,10 +7,11 @@ plugins {
 
 String getAppVersion() {
     try {
-        def proc = "git tag --points-at HEAD".execute()
-        def tag = proc.text.trim()
-        if (tag.isEmpty()) return "0.0.1"
-        return tag.split('\\+')[0]
+        def tag = System.getenv('GITHUB_REF_TYPE') == 'tag'
+            ? System.getenv('GITHUB_REF_NAME')
+            : "git tag --points-at HEAD".execute().text.readLines().find()
+        if (!tag) return "0.0.1"
+        return tag.split('\\+')[0].replaceFirst('^v', '')
     } catch (Exception e) {
         println "Warning: ${e.message}, is git installed?"
         return "0.0.1"
