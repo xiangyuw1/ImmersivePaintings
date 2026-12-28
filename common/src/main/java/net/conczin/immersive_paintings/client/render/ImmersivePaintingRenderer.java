@@ -30,6 +30,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 
 public class ImmersivePaintingRenderer<T extends ImmersivePaintingEntity> extends EntityRenderer<T, ImmersivePaintingRenderState> {
+    private static final Identifier CANVAS_MODEL = ImmersivePaintings.locate("objects/canvas.obj");
+    private static final Identifier GRAFFITI_MODEL = ImmersivePaintings.locate("objects/graffiti.obj");
+
     private static final double GRAFFITI_DEPTH_SCALE = 4.0 / (Camera.PROJECTION_Z_NEAR * (1 << 24));
 
     // Sable and co compat
@@ -117,11 +120,11 @@ public class ImmersivePaintingRenderer<T extends ImmersivePaintingEntity> extend
         boolean hasFrame = !renderState.frame.equals(ImmersivePaintings.NONE_LOCATION);
 
         //canvas
-        String name = renderState.isGraffiti ? "objects/graffiti.obj" : "objects/canvas.obj";
+        Identifier model = renderState.isGraffiti ? GRAFFITI_MODEL : CANVAS_MODEL;
         collector.submitCustomGeometry(
                 poseStack,
                 renderState.isGraffiti ? RenderTypes.entityTranslucent(renderState.texture) : RenderTypes.entitySolid(renderState.texture),
-                (pose, vertexConsumer) -> renderFaces(name, pose, vertexConsumer, getLight(renderState.light, renderState.isGlowing), renderState.widthPixels, renderState.heightPixels, hasFrame ? 1.0f : 0.0f)
+                (pose, vertexConsumer) -> renderFaces(model, pose, vertexConsumer, getLight(renderState.light, renderState.isGlowing), renderState.widthPixels, renderState.heightPixels, hasFrame ? 1.0f : 0.0f)
         );
 
         //frame
@@ -150,8 +153,8 @@ public class ImmersivePaintingRenderer<T extends ImmersivePaintingEntity> extend
         return LightCoordsUtil.pack((int)(LightCoordsUtil.block(light) * 0.875 + 2), LightCoordsUtil.sky(light));
     }
 
-    public static void renderFaces(String name, PoseStack.Pose pose, VertexConsumer vertexConsumer, int light, float width, float height, float margin) {
-        List<Face> faces = ObjectLoader.objects.get(ImmersivePaintings.locate(name));
+    private static void renderFaces(Identifier model, PoseStack.Pose pose, VertexConsumer vertexConsumer, int light, float width, float height, float margin) {
+        List<Face> faces = ObjectLoader.getFaces(model);
         for (Face face : faces) {
             for (FaceVertex v : face.vertices) {
                 vertex(pose,
@@ -169,16 +172,9 @@ public class ImmersivePaintingRenderer<T extends ImmersivePaintingEntity> extend
         }
     }
 
-    private List<Face> getFaces(Identifier frame, String part) {
-        Identifier id = Identifier.fromNamespaceAndPath(frame.getNamespace(), frame.getPath() + "/" + part + ".obj");
-        if (ObjectLoader.objects.containsKey(id)) {
-            return ObjectLoader.objects.get(id);
-        }
-        return List.of();
-    }
-
     private void renderFrame(Identifier frame, PoseStack.Pose pose, VertexConsumer vertexConsumer, int light, float width, float height) {
-        List<Face> faces = getFaces(frame, "bottom");
+        ObjectLoader.FrameGeometry geometry = ObjectLoader.getFrame(frame);
+        List<Face> faces = geometry.bottom();
         for (int x = 0; x < width / 16; x++) {
             float u = width == 16 ? 0.75f : (x == 0 ? 0.0f : x == width / 16 - 1 ? 0.5f : 0.25f);
             for (Face face : faces) {
@@ -187,7 +183,7 @@ public class ImmersivePaintingRenderer<T extends ImmersivePaintingEntity> extend
                 }
             }
         }
-        faces = getFaces(frame, "top");
+        faces = geometry.top();
         for (int x = 0; x < width / 16; x++) {
             float u = width == 16 ? 0.75f : (x == 0 ? 0.0f : x == width / 16 - 1 ? 0.5f : 0.25f);
             for (Face face : faces) {
@@ -196,7 +192,7 @@ public class ImmersivePaintingRenderer<T extends ImmersivePaintingEntity> extend
                 }
             }
         }
-        faces = getFaces(frame, "right");
+        faces = geometry.right();
         for (int y = 0; y < height / 16; y++) {
             float u = 0.25f;
             for (Face face : faces) {
@@ -205,7 +201,7 @@ public class ImmersivePaintingRenderer<T extends ImmersivePaintingEntity> extend
                 }
             }
         }
-        faces = getFaces(frame, "left");
+        faces = geometry.left();
         for (int y = 0; y < height / 16; y++) {
             float u = 0.25f;
             for (Face face : faces) {
