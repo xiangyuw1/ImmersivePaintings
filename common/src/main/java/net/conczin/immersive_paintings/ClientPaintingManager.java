@@ -1,5 +1,6 @@
 package net.conczin.immersive_paintings;
 
+import net.conczin.immersive_paintings.client.PaintingWorkers;
 import net.conczin.immersive_paintings.client.gui.ImmersivePaintingScreen;
 import net.conczin.immersive_paintings.network.NetworkHandler;
 import net.conczin.immersive_paintings.network.payload.c2s.ImageRequestPayload;
@@ -17,7 +18,6 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.*;
-import java.util.concurrent.*;
 
 public class ClientPaintingManager {
     private static final Map<Identifier, Painting> paintings = Collections.synchronizedMap(new HashMap<>());
@@ -30,8 +30,6 @@ public class ClientPaintingManager {
 
     // We don't need to cache entries in memory on the client, the value is always immediately registered as a texture
     private static final ClientCache paintingCache = new ClientCache(0);
-
-    private final static ExecutorService service = Executors.newFixedThreadPool(2);
 
     private static boolean canUpload;
     private static boolean canModerate;
@@ -218,7 +216,7 @@ public class ClientPaintingManager {
             return;
         }
 
-        service.submit(() -> {
+        PaintingWorkers.TEXTURES.submit(() -> {
             BufferedImage target;
 
             String path = textureIdentifier(identifier, realSize);

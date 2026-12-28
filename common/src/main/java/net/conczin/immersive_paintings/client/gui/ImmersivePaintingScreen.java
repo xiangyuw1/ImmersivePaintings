@@ -3,6 +3,7 @@ package net.conczin.immersive_paintings.client.gui;
 import net.conczin.immersive_paintings.ClientPaintingManager;
 import net.conczin.immersive_paintings.ImmersivePaintings;
 import net.conczin.immersive_paintings.Painting;
+import net.conczin.immersive_paintings.client.PaintingWorkers;
 import net.conczin.immersive_paintings.client.gui.widgets.IntegerSliderWidget;
 import net.conczin.immersive_paintings.client.gui.widgets.PaintingWidget;
 import net.conczin.immersive_paintings.client.gui.widgets.PercentageSliderWidget;
@@ -45,14 +46,10 @@ import java.net.URLConnection;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.stream.Stream;
 
 public class ImmersivePaintingScreen extends Screen {
     private static final int SCREENSHOTS_PER_PAGE = 5;
-
-    private final static ExecutorService service = Executors.newFixedThreadPool(1);
 
     public final ImmersivePaintingEntity entity;
 
@@ -147,7 +144,7 @@ public class ImmersivePaintingScreen extends Screen {
             }
             case CREATE -> {
                 if (shouldReProcess && currentImage != null) {
-                    service.submit(this::pixelateImage);
+                    PaintingWorkers.GUI.submit(this::pixelateImage);
                     shouldReProcess = false;
                 }
 
@@ -855,7 +852,7 @@ public class ImmersivePaintingScreen extends Screen {
                 Identifier identifier = ImmersivePaintings.locate("screenshot_" + x);
                 paintingWidgets.put(identifier, paintingWidget);
 
-                service.submit(() -> paintingWidget.update(identifier, loadImage(file.getPath(), identifier)));
+                PaintingWorkers.GUI.submit(() -> paintingWidget.update(identifier, loadImage(file.getPath(), identifier)));
             } else {
                 break;
             }
