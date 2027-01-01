@@ -1,5 +1,6 @@
 package net.conczin.immersive_paintings.entity;
 
+import com.mojang.serialization.Codec;
 import net.conczin.immersive_paintings.ClientPaintingManager;
 import net.conczin.immersive_paintings.ImmersivePaintings;
 import net.conczin.immersive_paintings.Painting;
@@ -356,7 +357,10 @@ public class ImmersivePaintingEntity extends HangingEntity {
         Direction direction = Direction.from3DDataValue(input.getIntOr("Facing", Direction.SOUTH.get3DDataValue()));
 
         setDepthOffset(input.getIntOr("DepthOffset", 0));
-        setDirection(direction, input.getIntOr("VRotation", input.getIntOr("Rotation", 0)));
+        int rotation = input.getInt("VRotation").orElseGet(() -> input.read("Rotation", Codec.PASSTHROUGH)
+                .map(legacyRotation -> legacyRotation.asInt(0))
+                .orElse(0));
+        setDirection(direction, rotation);
         setMotive(Identifier.parse(input.getStringOr("Motive", ImmersivePaintings.NONE_LOCATION.toString())));
     }
 
